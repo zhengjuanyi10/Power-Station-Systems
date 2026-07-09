@@ -1,0 +1,37 @@
+# Main firmware component: display, touch, sensing, control, local web and OTA.
+idf_component_register(
+    SRCS
+        "main.c"
+        "app_state.c"
+        "sensor_bus.c"
+        "board_check.c"
+        "pzem_meter.c"
+        "timekeeper.c"
+        "energy_manager.c"
+        "app_i2c_mux.c"
+        "environment_monitor.c"
+        "ina226_monitor.c"
+        "peripheral_bringup.c"
+        "display_lcd.c"
+        "display_touch.c"
+        "display_app.c"
+        "web_ota.c"
+    EMBED_FILES
+        "web/index.html"
+    INCLUDE_DIRS
+        "include"
+    PRIV_REQUIRES
+        esp_driver_i2c
+        esp_driver_uart
+        esp_driver_gpio
+        esp_driver_i2s
+        esp_driver_ledc
+        esp_driver_spi
+        esp_timer
+        app_update
+        esp_event
+        esp_http_server
+        esp_netif
+        esp_wifi
+        nvs_flash
+)

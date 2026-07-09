@@ -1,0 +1,4 @@
+# main 组件依赖声明：当前只锁定 ESP-IDF 版本，不从组件 registry 拉外部库。
+dependencies:
+  idf:
+    version: ">=5.5.0"

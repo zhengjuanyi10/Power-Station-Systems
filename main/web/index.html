@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>网页监控</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #081013;
+      --panel: #111a20;
+      --panel-2: #17242b;
+      --line: #2b3b45;
+      --text: #edf5f7;
+      --muted: #91a5ad;
+      --cyan: #54d6e8;
+      --green: #5ee091;
+      --amber: #f0c766;
+      --red: #ff786f;
+      --blue: #86a8ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, "Microsoft YaHei", sans-serif;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 0 10px;
+    }
+
+    .kicker {
+      color: var(--cyan);
+      font-size: 0.78rem;
+      margin-bottom: 5px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      font-size: 1.55rem;
+      line-height: 1.15;
+    }
+
+    h2 {
+      font-size: 1.04rem;
+      margin: 22px 0 10px;
+    }
+
+    h3 {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    a { color: var(--cyan); }
+
+    .sub, .note {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .sub { margin-top: 8px; }
+
+    .badge {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      background: var(--panel);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .badge.ok { color: var(--green); border-color: rgba(94, 224, 145, 0.45); }
+    .badge.warn { color: var(--amber); border-color: rgba(240, 199, 102, 0.5); }
+    .badge.danger { color: var(--red); border-color: rgba(255, 120, 111, 0.5); }
+
+    .summary, .grid, .charts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric, .card, .report, .ota {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .metric {
+      min-height: 86px;
+      padding: 13px;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 8px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 1.45rem;
+      line-height: 1.15;
+    }
+
+    .metric small {
+      display: block;
+      color: var(--muted);
+      margin-top: 7px;
+      font-size: 0.72rem;
+      line-height: 1.35;
+    }
+
+    nav {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 0 4px;
+    }
+
+    nav a {
+      flex: 0 0 auto;
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--panel);
+      font-size: 0.82rem;
+    }
+
+    .card {
+      padding: 13px;
+      min-height: 154px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .state {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .state.ok { color: var(--green); border-color: rgba(94, 224, 145, 0.45); }
+    .state.warn { color: var(--amber); border-color: rgba(240, 199, 102, 0.5); }
+    .state.danger { color: var(--red); border-color: rgba(255, 120, 111, 0.5); }
+
+    .rows {
+      display: grid;
+      gap: 7px;
+      margin: 0;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .row b {
+      color: var(--text);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .card .note {
+      margin-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 9px;
+    }
+
+    .chart-card {
+      min-height: 340px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 220px;
+      display: block;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      background: #0c151a;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 9px 0;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .report {
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+
+    .report strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .report.info strong { color: var(--cyan); }
+    .report.ok strong { color: var(--green); }
+    .report.warn strong { color: var(--amber); }
+    .report.danger strong { color: var(--red); }
+
+    .ota {
+      padding: 14px;
+    }
+
+    input[type="file"], input[type="url"], textarea {
+      width: 100%;
+      margin: 12px 0;
+      color: var(--muted);
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      background: var(--cyan);
+      color: #061014;
+      font-weight: 700;
+      padding: 10px 12px;
+      min-height: 40px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .action-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 12px;
+      min-height: 126px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .ai-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 14px;
+    }
+
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    button.danger {
+      background: var(--red);
+      color: #160505;
+    }
+
+    .bar {
+      height: 8px;
+      background: #23343d;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .fill {
+      height: 100%;
+      width: 0;
+      background: var(--green);
+      transition: width 0.2s linear;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 0.76rem;
+      padding: 24px 0 8px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 640px) {
+      .summary, .grid, .charts { grid-template-columns: 1fr; }
+      .actions { grid-template-columns: 1fr; }
+      .top { align-items: flex-start; }
+      .metric strong { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <div class="kicker">户外电源及智能交互系统</div>
+        <h1>网页监控</h1>
+        <p class="sub" id="statusText">正在连接设备网页</p>
+      </div>
+      <div class="badge" id="connBadge">连接中</div>
+    </header>
+
+    <section class="summary">
+      <div class="metric"><span>电量估算</span><strong id="soc">--%</strong><small id="socHint">等待电池电压或功率积分数据</small></div>
+      <div class="metric"><span>剩余可用时间</span><strong id="runtime">--</strong><small id="runtimeHint">按当前消耗功率估算</small></div>
+      <div class="metric"><span>当前输出消耗</span><strong id="outputPower">-- W</strong><small id="outputHint">含控制系统耗电和直流侧输出消耗</small></div>
+      <div class="metric"><span>电源内部温度</span><strong id="internalTemp">-- ℃</strong><small id="tempHint">等待内部温度数据</small></div>
+    </section>
+
+    <nav>
+      <a href="#power">实时监控</a>
+      <a href="#curves">曲线显示</a>
+      <a href="#control">开关状态</a>
+      <a href="#diagnosis">故障诊断</a>
+      <a href="#battery">电池分析</a>
+      <a href="#report">统计报告</a>
+      <a href="#ai">AI 分析</a>
+      <a href="#ota">OTA</a>
+    </nav>
+
+    <section id="power">
+      <h2>实时监控</h2>
+      <div class="grid" id="channelCards"></div>
+    </section>
+
+    <section id="curves">
+      <h2>曲线显示</h2>
+      <div class="charts">
+        <article class="card chart-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">充电输入功率曲线</div>
+              <p class="note">12V 1A 充电输入，纵轴固定 0-15 W；网页本地滚动记录，最多保留 24 小时。</p>
+            </div>
+          </div>
+          <canvas id="chargerChart"></canvas>
+          <div class="legend" id="chargerLegend"></div>
+        </article>
+        <article class="card chart-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">光伏板供电功率曲线</div>
+              <p class="note">光伏板额定电压约 18V，最大功率约 22W；纵轴固定 0-25 W。</p>
+            </div>
+          </div>
+          <canvas id="solarChart"></canvas>
+          <div class="legend" id="solarLegend"></div>
+        </article>
+        <article class="card chart-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">控制系统耗电功率曲线</div>
+              <p class="note">开发板、显示屏和传感器供电来自电池侧，电压约 12V；纵轴固定 0-25 W。</p>
+            </div>
+          </div>
+          <canvas id="moduleChart"></canvas>
+          <div class="legend" id="moduleLegend"></div>
+        </article>
+        <article class="card chart-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">输出使用消耗功率曲线</div>
+              <p class="note">逆变器和 USB 输出按直流侧估算，电压约 12V；纵轴固定 0-50 W。</p>
+            </div>
+          </div>
+          <canvas id="outputChart"></canvas>
+          <div class="legend" id="outputLegend"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="control">
+      <h2>开关状态与安全监控</h2>
+      <div class="actions" id="controlActions"></div>
+      <div class="grid" id="controlCards"></div>
+    </section>
+
+    <section id="environment">
+      <h2>环境与光照</h2>
+      <div class="grid" id="envCards"></div>
+    </section>
+
+    <section id="diagnosis">
+      <h2>故障诊断</h2>
+      <div id="diagnosisList"></div>
+    </section>
+
+    <section id="battery">
+      <h2>电池健康分析</h2>
+      <div id="batteryReport"></div>
+    </section>
+
+    <section id="report">
+      <h2>发电数据、效率统计与报告</h2>
+      <div id="dailyReport"></div>
+      <div id="generationReport"></div>
+      <div id="aiReport"></div>
+    </section>
+
+    <section id="ai">
+      <h2>AI 分析助手</h2>
+      <div class="ai-panel">
+        <h3>智能分析</h3>
+        <div class="button-row">
+          <button class="secondary" onclick="runAi('battery')">AI 电池健康</button>
+          <button class="secondary" onclick="runAi('report')">AI 每日报告</button>
+          <button class="secondary" onclick="runAi('energy')">AI 能源建议</button>
+          <button class="secondary" onclick="runAi('fault')">AI 故障诊断</button>
+        </div>
+        <textarea id="aiQuestion" placeholder="可以问：为什么电量下降快？现在适合继续带负载吗？"></textarea>
+        <div class="button-row">
+          <button onclick="runAi('qa')">提问</button>
+        </div>
+        <div id="aiResult"></div>
+        <p class="note">AI 只做分析和建议，不直接控制继电器、风扇或舵机；每次只发送摘要数据，避免浪费 token。</p>
+      </div>
+    </section>
+
+    <section id="ota">
+      <h2>OTA 固件更新</h2>
+      <div class="ota">
+        <h3>选择 build 目录生成的 app 固件 .bin</h3>
+        <input id="file" type="file" accept=".bin,application/octet-stream">
+        <button id="uploadBtn" onclick="upload()">上传并重启</button>
+        <div class="bar"><div class="fill" id="fill"></div></div>
+        <p class="note" id="otaMsg">等待选择固件。</p>
+        <p class="note"><a href="/logs" target="_blank">打开运行日志</a></p>
+      </div>
+    </section>
+
+    <footer>
+      当前页面由 ESP32-S3 本地网页服务提供；曲线和每日报告先使用浏览器本地记录，后续可以扩展为设备端历史数据接口。
+    </footer>
+  </main>
+
+  <script>
+    const HISTORY_KEY = 'power_station_web_history_v3';
+    const AI_PROXY_URL = 'https://powerstationai.zhengjuanyi10.workers.dev';
+    const HISTORY_WINDOW_MS = 24 * 60 * 60 * 1000;
+    const POLL_MS = 3000;
+    const AI_FAULT_COOLDOWN_MS = 5 * 60 * 1000;
+    let history = loadHistory();
+    let lastState = null;
+    let lastFaultSignature = '';
+    let lastFaultAiMs = 0;
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function num(value, digits, suffix) {
+      if (!Number.isFinite(value)) return '--';
+      return value.toFixed(digits) + (suffix || '');
+    }
+
+    function pct(value) {
+      return Number.isFinite(value) && value >= 0 ? value.toFixed(0) + '%' : '--%';
+    }
+
+    function abs(value) {
+      return Number.isFinite(value) ? Math.abs(value) : 0;
+    }
+
+    function runtimeText(hours) {
+      if (!Number.isFinite(hours) || hours <= 0) return '--';
+      const minutes = Math.round(hours * 60);
+      return Math.floor(minutes / 60) + 'h ' + String(minutes % 60).padStart(2, '0') + 'm';
+    }
+
+    function stateLabel(online) {
+      return online ? '<span class="state ok">在线</span>' : '<span class="state warn">等待数据</span>';
+    }
+
+    function row(label, value) {
+      return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+    }
+
+    function card(title, badge, rows, note) {
+      let html = '<article class="card"><div class="card-head"><div class="card-title">' + title +
+        '</div>' + badge + '</div><div class="rows">';
+      rows.forEach(function(item) {
+        html += row(item[0], item[1]);
+      });
+      html += '</div>';
+      if (note) html += '<p class="note">' + note + '</p>';
+      html += '</article>';
+      return html;
+    }
+
+    function report(kind, title, text) {
+      return '<div class="report ' + kind + '"><strong>' + title + '</strong><p class="note">' + text + '</p></div>';
+    }
+
+    function actionCard(title, state, buttons, note) {
+      return '<article class="action-card"><div class="card-title">' + title + '</div>' +
+        '<p class="note">' + state + '</p><div class="button-row">' + buttons + '</div>' +
+        (note ? '<p class="note">' + note + '</p>' : '') + '</article>';
+    }
+
+    function controlButton(label, key, value, className) {
+      return '<button class="' + (className || '') + '" onclick="sendControl(\'' + key + '\',' +
+        (value ? 'true' : 'false') + ')">' + label + '</button>';
+    }
+
+    async function sendControl(key, value) {
+      const badge = $('connBadge');
+      try {
+        badge.className = 'badge warn';
+        badge.textContent = '发送中';
+        const res = await fetch('/api/control?' + encodeURIComponent(key) + '=' + (value ? '1' : '0'), {
+          method: 'POST',
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error(await readAiError(res));
+        await refresh();
+      } catch (err) {
+        badge.className = 'badge danger';
+        badge.textContent = '控制失败';
+        $('statusText').textContent = '远程控制失败：' + err.message;
+      }
+    }
+
+    function loadHistory() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        if (!Array.isArray(parsed)) return [];
+        const cutoff = Date.now() - HISTORY_WINDOW_MS;
+        return parsed.filter(function(p) { return p && p.t >= cutoff; });
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+      } catch (err) {
+        // Storage can be unavailable in some embedded browsers. Monitoring still works.
+      }
+    }
+
+    function makeSample(s) {
+      const ch = s.channels || {};
+      const charger = ch.charger || {};
+      const solar = ch.solar || {};
+      const module = ch.module || {};
+      const ext = s.external_power || {};
+      const env = s.environment || {};
+      const bat = s.battery || {};
+      return {
+        t: Date.now(),
+        chargerP: charger.online ? abs(charger.power_w) : 0,
+        solarP: solar.online ? abs(solar.power_w) : 0,
+        moduleP: module.online ? abs(module.power_w) : 0,
+        outputP: ext.online ? abs(ext.power_w) : 0,
+        soc: Number.isFinite(bat.soc_percent) ? bat.soc_percent : null,
+        batteryV: Number.isFinite(bat.voltage_v) ? bat.voltage_v : null,
+        batteryI: Number.isFinite(bat.current_a) ? bat.current_a : null,
+        temp: env.internal_temp_online ? env.internal_temp_c : null
+      };
+    }
+
+    function pushHistory(s) {
+      const sample = makeSample(s);
+      const last = history.length ? history[history.length - 1] : null;
+      if (last && sample.t - last.t < 1500) return;
+      history.push(sample);
+      const cutoff = Date.now() - HISTORY_WINDOW_MS;
+      history = history.filter(function(p) { return p.t >= cutoff; });
+      saveHistory();
+    }
+
+    function historySpanText() {
+      if (history.length < 2) return '记录不足 1 分钟';
+      const spanMs = history[history.length - 1].t - history[0].t;
+      const minutes = Math.max(1, Math.round(spanMs / 60000));
+      if (minutes < 60) return '已记录 ' + minutes + ' 分钟';
+      return '已记录 ' + (minutes / 60).toFixed(1) + ' 小时';
+    }
+
+    function integrateWh(key) {
+      if (history.length < 2) return 0;
+      let wh = 0;
+      for (let i = 1; i < history.length; i++) {
+        const a = history[i - 1];
+        const b = history[i];
+        const dtH = Math.max(0, b.t - a.t) / 3600000;
+        wh += ((Number(a[key]) || 0) + (Number(b[key]) || 0)) * 0.5 * dtH;
+      }
+      return wh;
+    }
+
+    function peak(key) {
+      let max = 0;
+      history.forEach(function(p) {
+        max = Math.max(max, Number(p[key]) || 0);
+      });
+      return max;
+    }
+
+    function finiteValues(key) {
+      return history.map(function(p) { return Number(p[key]); }).filter(Number.isFinite);
+    }
+
+    function valueRange(key) {
+      const values = finiteValues(key);
+      if (!values.length) return null;
+      return {
+        min: Math.min.apply(null, values),
+        max: Math.max.apply(null, values),
+        first: values[0],
+        last: values[values.length - 1],
+        count: values.length
+      };
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function historySummary() {
+      const chargerWh = integrateWh('chargerP');
+      const solarWh = integrateWh('solarP');
+      const moduleWh = integrateWh('moduleP');
+      const outputWh = integrateWh('outputP');
+      return {
+        duration: historySpanText(),
+        sample_count: history.length,
+        charger_wh: Number(chargerWh.toFixed(3)),
+        solar_wh: Number(solarWh.toFixed(3)),
+        module_wh: Number(moduleWh.toFixed(3)),
+        output_wh: Number(outputWh.toFixed(3)),
+        input_wh: Number((chargerWh + solarWh).toFixed(3)),
+        consume_wh: Number((moduleWh + outputWh).toFixed(3)),
+        net_wh: Number((chargerWh + solarWh - moduleWh - outputWh).toFixed(3)),
+        solar_peak_w: Number(peak('solarP').toFixed(2)),
+        output_peak_w: Number(peak('outputP').toFixed(2)),
+        soc_range: valueRange('soc'),
+        battery_voltage_range: valueRange('batteryV'),
+        internal_temp_range: valueRange('temp')
+      };
+    }
+
+    function collectAiSummary(s) {
+      const state = s || lastState || {};
+      const ch = state.channels || {};
+      const env = state.environment || {};
+      const controls = state.controls || {};
+      const battery = state.battery || {};
+      return {
+        device: '户外电源及智能交互系统',
+        timestamp: new Date().toLocaleString(),
+        mode: state.mode || 'auto',
+        alarm_flags: state.alarm_flags || 0,
+        battery: {
+          soc_percent: battery.soc_percent,
+          voltage_v: battery.voltage_v,
+          current_a: battery.current_a,
+          temperature_c: battery.temperature_c,
+          capacity_wh: battery.capacity_wh,
+          charging: battery.charging,
+          remaining_runtime_h: state.remaining_runtime_h
+        },
+        power: {
+          charger: ch.charger || {},
+          solar: ch.solar || {},
+          module: ch.module || {},
+          output: state.external_power || {},
+          output_power_w: state.output_power_w
+        },
+        environment: {
+          ambient_online: env.ambient_online,
+          ambient_temp_c: env.ambient_temp_c,
+          humidity_percent: env.ambient_humidity_percent,
+          internal_temp_online: env.internal_temp_online,
+          internal_temp_c: env.internal_temp_c,
+          light_addr0_lux: env.illuminance_1_lux,
+          light_addr1_lux: env.illuminance_2_lux
+        },
+        controls: controls,
+        history: historySummary()
+      };
+    }
+
+    function aiTaskName(kind) {
+      if (kind === 'battery') return '电池健康分析';
+      if (kind === 'report') return '每日使用报告';
+      if (kind === 'energy') return '能源管理建议';
+      if (kind === 'fault') return '故障诊断';
+      return '网页问答';
+    }
+
+    async function readAiError(res) {
+      const text = await res.text();
+      if (!text) return 'HTTP ' + res.status;
+      try {
+        const data = JSON.parse(text);
+        const parts = ['HTTP ' + res.status];
+        if (data.stage) parts.push('stage=' + data.stage);
+        if (data.upstreamStatus) parts.push('upstream=' + data.upstreamStatus);
+        if (data.error) {
+          if (typeof data.error === 'string') {
+            parts.push(data.error);
+          } else if (data.error.message) {
+            parts.push(data.error.message);
+          } else {
+            parts.push(JSON.stringify(data.error).slice(0, 180));
+          }
+        }
+        if (data.detail) parts.push(String(data.detail).slice(0, 180));
+        return parts.join(' | ');
+      } catch (err) {
+        return 'HTTP ' + res.status + ' | ' + text.slice(0, 220);
+      }
+    }
+
+    function faultSignature(s) {
+      const state = s || {};
+      const b = state.battery || {};
+      const e = state.environment || {};
+      const ch = state.channels || {};
+      const parts = [];
+      if (state.alarm_flags) parts.push('flags=' + state.alarm_flags);
+      if (Number.isFinite(b.soc_percent) && b.soc_percent <= 20) parts.push('low_soc');
+      if (e.internal_temp_online && e.internal_temp_c >= 45) parts.push('hot');
+      if (!(ch.module || {}).online) parts.push('module_offline');
+      if (!e.internal_temp_online) parts.push('temp_offline');
+      return parts.join('|');
+    }
+
+    async function runAi(kind, automatic) {
+      const proxyUrl = AI_PROXY_URL.trim();
+      if (!proxyUrl || proxyUrl.indexOf('你的-worker') >= 0) {
+        if (!automatic) {
+          $('aiResult').innerHTML = report('warn', 'AI 未配置', '代理地址尚未写入固件网页。');
+        }
+        return;
+      }
+      const question = ($('aiQuestion') ? $('aiQuestion').value.trim() : '');
+      if (kind === 'qa' && !question) {
+        $('aiResult').innerHTML = report('warn', '问题为空', '请先输入一个问题。');
+        return;
+      }
+
+      const title = aiTaskName(kind);
+      if (!automatic) {
+        $('aiResult').innerHTML = report('info', title, '正在分析，请稍等。');
+      }
+      try {
+        const res = await fetch(proxyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            task: kind,
+            question: question,
+            summary: collectAiSummary(lastState)
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const text = String(data.text || data.result || '').trim();
+        const html = report(kind === 'fault' ? 'warn' : 'info', title, text || 'AI 没有返回有效文本。');
+        $('aiResult').innerHTML = html;
+        if (kind === 'battery') $('batteryReport').innerHTML = html;
+        if (kind === 'report') $('aiReport').innerHTML = html;
+        if (kind === 'energy') $('aiReport').innerHTML = html;
+        if (kind === 'fault') $('diagnosisList').innerHTML = html + $('diagnosisList').innerHTML;
+      } catch (err) {
+        if (!automatic) {
+          $('aiResult').innerHTML = report('danger', title, 'AI 调用失败：' + err.message);
+        }
+      }
+    }
+
+    function maybeRunFaultAi(s) {
+      const sig = faultSignature(s);
+      const now = Date.now();
+      if (!sig || sig === lastFaultSignature || now - lastFaultAiMs < AI_FAULT_COOLDOWN_MS) {
+        return;
+      }
+      lastFaultSignature = sig;
+      lastFaultAiMs = now;
+      runAi('fault', true);
+    }
+
+    function drawLegend(id, series) {
+      $(id).innerHTML = series.map(function(s) {
+        return '<span><i class="dot" style="background:' + s.color + '"></i>' + s.name + '</span>';
+      }).join('');
+    }
+
+    function drawChart(canvasId, series, maxY) {
+      const canvas = $(canvasId);
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(320, Math.floor(rect.width));
+      const height = Math.max(220, Math.floor(rect.height));
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#0c151a';
+      ctx.fillRect(0, 0, width, height);
+
+      const left = 38;
+      const right = 10;
+      const top = 12;
+      const bottom = 28;
+      const plotW = width - left - right;
+      const plotH = height - top - bottom;
+      const now = Date.now();
+      const start = history.length > 1 ? history[0].t : now - 60000;
+      const end = history.length > 1 ? history[history.length - 1].t : now;
+      const span = Math.max(60000, end - start);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      ctx.font = '11px Arial';
+      ctx.fillStyle = '#91a5ad';
+      for (let i = 0; i <= 4; i++) {
+        const y = top + plotH * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(width - right, y);
+        ctx.stroke();
+        const value = maxY - maxY * i / 4;
+        ctx.fillText(value.toFixed(0), 4, y + 4);
+      }
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.beginPath();
+      ctx.moveTo(left, top);
+      ctx.lineTo(left, top + plotH);
+      ctx.lineTo(width - right, top + plotH);
+      ctx.stroke();
+      ctx.fillStyle = '#91a5ad';
+      ctx.fillText(historySpanText(), left, height - 8);
+
+      if (history.length < 2) {
+        ctx.fillStyle = '#91a5ad';
+        ctx.fillText('等待更多采样点生成曲线', left + 20, top + plotH / 2);
+        return;
+      }
+
+      series.forEach(function(s) {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let started = false;
+        history.forEach(function(p) {
+          const raw = s.get(p);
+          if (!Number.isFinite(raw)) {
+            started = false;
+            return;
+          }
+          const x = left + (p.t - start) / span * plotW;
+          const y = top + plotH - Math.max(0, Math.min(maxY, raw)) / maxY * plotH;
+          if (!started) {
+            ctx.moveTo(x, y);
+            started = true;
+          } else {
+            ctx.lineTo(x, y);
+          }
+        });
+        ctx.stroke();
+      });
+    }
+
+    function updateSummary(s) {
+      const b = s.battery || {};
+      const env = s.environment || {};
+      $('soc').textContent = pct(b.soc_percent);
+      $('runtime').textContent = runtimeText(s.remaining_runtime_h);
+      $('outputPower').textContent = num(s.output_power_w, 1, ' W');
+      $('internalTemp').textContent = env.internal_temp_online ? num(env.internal_temp_c, 1, ' ℃') : '-- ℃';
+      $('socHint').textContent = b.voltage_v > 1 ? '结合开机电压估算和充放电功率积分' : '未读到可信电池电压，保持积分估算';
+      $('runtimeHint').textContent = s.remaining_runtime_h > 0 ? '按当前输出消耗动态估算' : '输出功率过低或数据不足';
+      $('outputHint').textContent = '控制系统耗电 + 输出直流侧消耗';
+      $('tempHint').textContent = env.internal_temp_online ?
+        (env.internal_temp_c >= 45 ? '温度偏高，散热策略应介入' : '温度正常') :
+        '内部温度探头未读到';
+    }
+
+    function updatePower(s) {
+      const ch = s.channels || {};
+      const ext = s.external_power || {};
+      $('channelCards').innerHTML =
+        card('充电输入', stateLabel((ch.charger || {}).online), [
+          ['电压', (ch.charger || {}).online ? num(ch.charger.voltage_v, 2, ' V') : '--'],
+          ['电流', (ch.charger || {}).online ? num(ch.charger.current_a, 3, ' A') : '--'],
+          ['功率', (ch.charger || {}).online ? num(abs(ch.charger.power_w), 2, ' W') : '--']
+        ], '用途：充电器输入侧供电监测；采样：INA226 CH2，曲线按 0-45 W 固定量程参考。') +
+        card('光伏板供电', stateLabel((ch.solar || {}).online), [
+          ['电压', (ch.solar || {}).online ? num(ch.solar.voltage_v, 2, ' V') : '--'],
+          ['电流', (ch.solar || {}).online ? num(ch.solar.current_a, 3, ' A') : '--'],
+          ['功率', (ch.solar || {}).online ? num(abs(ch.solar.power_w), 2, ' W') : '--']
+        ], '用途：太阳能板输入功率统计；采样：INA226 CH1，当前光伏板按 15 W 级别观察。') +
+        card('控制系统耗电', stateLabel((ch.module || {}).online), [
+          ['电压', (ch.module || {}).online ? num(ch.module.voltage_v, 2, ' V') : '--'],
+          ['电流', (ch.module || {}).online ? num(abs(ch.module.current_a), 3, ' A') : '--'],
+          ['功率', (ch.module || {}).online ? num(abs(ch.module.power_w), 2, ' W') : '--']
+        ], '用途：开发板、显示屏和外设控制部分耗电估算；采样：INA226 CH3。') +
+        card('输出使用消耗', stateLabel(ext.online), [
+          ['电压', ext.online ? num(ext.voltage_v, 2, ' V') : '--'],
+          ['电流', ext.online ? num(ext.current_a, 3, ' A') : '--'],
+          ['功率', ext.online ? num(ext.power_w, 2, ' W') : '--']
+        ], '用途：逆变器和 USB 输出的直流侧消耗估算；采样：INA226 CH5，曲线按 0-50 W 固定量程参考。');
+    }
+
+    function updateControls(s) {
+      const c = s.controls || {};
+      $('controlActions').innerHTML =
+        actionCard('220V 输出远程控制',
+          c.output_220v_connected ? '当前：220V 输出接通' : '当前：220V 输出断开',
+          controlButton('接通输出', 'output', true) + controlButton('断开输出', 'output', false, 'danger'),
+          c.smart_output_cutoff ? '安全策略已切断输出，排除低电量或高温后再接通。' : '与显示屏按钮控制同一个继电器。') +
+        actionCard('风扇远程控制',
+          c.fan_on ? '当前：风扇运行' : '当前：风扇停止',
+          controlButton('开启风扇', 'fan', true) + controlButton('关闭风扇', 'fan', false, 'secondary'),
+          c.fan_auto_on ? '温度自动散热正在请求风扇运行，手动关闭后若温度仍高可能再次开启。' : '用于临时强制散热或测试风扇驱动。') +
+        actionCard('光伏追踪远程控制',
+          c.tracker_enabled ? '当前：允许舵机追光' : '当前：舵机停止并回中',
+          controlButton('开启追踪', 'tracker', true) + controlButton('关闭追踪', 'tracker', false, 'secondary'),
+          '开启时 GPIO16/GPIO18 会成对摆动一次，然后按两路光照差低频微调。');
+      $('controlCards').innerHTML =
+        card('220V 输出控制', c.output_220v_connected ? '<span class="state ok">接通</span>' : '<span class="state danger">断开</span>', [
+          ['输出状态', c.output_220v_connected ? '220V 输出接通' : '220V 输出断开'],
+          ['安全切断', c.smart_output_cutoff ? '已触发' : '未触发']
+        ], '用途：显示屏本地控制的高压输出通断状态。') +
+        card('散热控制', c.fan_on ? '<span class="state ok">运行</span>' : '<span class="state">停止</span>', [
+          ['风扇状态', c.fan_on ? '开启' : '关闭'],
+          ['手动请求', c.fan_manual_on ? '开启' : '关闭'],
+          ['自动请求', c.fan_auto_on ? '开启' : '关闭'],
+          ['PWM', (c.fan_pwm_percent || 0) + '%']
+        ], '用途：内部温度过高时自动散热，也可由本地界面手动切换。') +
+        card('光伏板追踪', c.tracker_enabled ? '<span class="state ok">允许</span>' : '<span class="state">停止</span>', [
+          ['运动许可', c.tracker_enabled ? '允许舵机追踪' : '不允许舵机运动'],
+          ['当前阶段', '双光强低频微调']
+        ], '用途：根据两侧光照差值驱动 GPIO16/GPIO18 舵机寻找更强光照方向。') +
+        card('能源管理策略', '<span class="state ok">' + (s.mode || 'auto') + '</span>', [
+          ['低电量保护', c.smart_output_cutoff ? '介入' : '未介入'],
+          ['告警标志', String(s.alarm_flags || 0)]
+        ], '用途：结合电量、温度和负载状态做基础保护。');
+    }
+
+    function updateEnvironment(s) {
+      const e = s.environment || {};
+      $('envCards').innerHTML =
+        card('环境温湿度', stateLabel(e.ambient_online), [
+          ['温度', e.ambient_online ? num(e.ambient_temp_c, 1, ' ℃') : '--'],
+          ['湿度', e.ambient_online ? num(e.ambient_humidity_percent, 0, '%') : '--'],
+          ['气压', e.ambient_online ? num(e.ambient_pressure_hpa, 1, ' hPa') : '--']
+        ], '用途：记录户外环境状态；采样：BME280。') +
+        card('电源内部温度', stateLabel(e.internal_temp_online), [
+          ['温度', e.internal_temp_online ? num(e.internal_temp_c, 1, ' ℃') : '--'],
+          ['散热判断', e.internal_temp_online && e.internal_temp_c >= 45 ? '偏热' : '正常或等待数据']
+        ], '用途：控制散热风扇和高温安全告警；采样：DS18B20。') +
+        card('左侧光照', stateLabel(e.illuminance_1_online), [
+          ['光强', e.illuminance_1_online ? num(e.illuminance_1_lux, 0, ' lx') : '--']
+        ], '用途：判断太阳能板一侧受光情况；采样：BH1750 地址 0x23。') +
+        card('右侧光照', stateLabel(e.illuminance_2_online), [
+          ['光强', e.illuminance_2_online ? num(e.illuminance_2_lux, 0, ' lx') : '--']
+        ], '用途：判断太阳能板另一侧受光情况；采样：BH1750 地址 0x5C。');
+    }
+
+    function updateCharts() {
+      const chargerSeries = [
+        { name: '充电输入', color: '#54d6e8', get: function(p) { return p.chargerP; } }
+      ];
+      const solarSeries = [
+        { name: '光伏板供电', color: '#f0c766', get: function(p) { return p.solarP; } }
+      ];
+      const moduleSeries = [
+        { name: '控制系统耗电', color: '#86a8ff', get: function(p) { return p.moduleP; } }
+      ];
+      const outputSeries = [
+        { name: '输出使用消耗', color: '#ff786f', get: function(p) { return p.outputP; } }
+      ];
+      drawLegend('chargerLegend', chargerSeries);
+      drawLegend('solarLegend', solarSeries);
+      drawLegend('moduleLegend', moduleSeries);
+      drawLegend('outputLegend', outputSeries);
+      drawChart('chargerChart', chargerSeries, 15);
+      drawChart('solarChart', solarSeries, 25);
+      drawChart('moduleChart', moduleSeries, 25);
+      drawChart('outputChart', outputSeries, 50);
+    }
+
+    function updateDiagnosis(s) {
+      const rows = [];
+      const b = s.battery || {};
+      const e = s.environment || {};
+      const ch = s.channels || {};
+      const ext = s.external_power || {};
+      const flags = s.alarm_flags || 0;
+
+      if (flags) rows.push(report('warn', '系统存在告警', '当前告警标志为 ' + flags + '，请结合本地显示屏和运行日志确认。'));
+      if (Number.isFinite(b.soc_percent) && b.soc_percent <= 20) rows.push(report('danger', '电量偏低', '建议降低输出负载或接入充电输入，避免电池过放。'));
+      if (e.internal_temp_online && e.internal_temp_c >= 45) rows.push(report('warn', '内部温度偏高', '风扇应进入散热状态；若温度继续上升，需要降低负载。'));
+      if (!(ch.charger || {}).online) rows.push(report('info', '充电输入暂无数据', '可能未接入充电器，或输入侧采样未读到有效值。'));
+      if (!(ch.solar || {}).online) rows.push(report('info', '光伏板供电暂无数据', '可能当前未接入光伏板，或光照不足导致功率接近 0。'));
+      if (!(ch.module || {}).online) rows.push(report('warn', '控制系统耗电暂无数据', '开发板和外设耗电缺少采样，剩余时间估算会变粗。'));
+      if (!ext.online) rows.push(report('info', '输出使用消耗暂无数据', '逆变器或 USB 输出的直流侧消耗暂未读到。'));
+      if (!e.ambient_online) rows.push(report('info', '环境温湿度暂无数据', '环境温湿度、气压暂不可用于报告分析。'));
+      if (!e.internal_temp_online) rows.push(report('warn', '内部温度暂无数据', '没有内部温度时，散热控制只能依赖手动或保守策略。'));
+      if (!e.illuminance_1_online || !e.illuminance_2_online) rows.push(report('info', '光照数据不完整', '二维追光和发电效率统计需要两路光照数据都稳定。'));
+      if (!rows.length) rows.push(report('ok', '未发现明显异常', '当前基础供电、温度和输出状态没有触发明显风险。'));
+      $('diagnosisList').innerHTML = rows.join('');
+    }
+
+    function analyzeBatteryHealth(s) {
+      const b = s.battery || {};
+      const c = s.controls || {};
+      const soc = Number.isFinite(b.soc_percent) ? b.soc_percent : -1;
+      const capacityWh = Number.isFinite(b.capacity_wh) && b.capacity_wh > 1 ? b.capacity_wh : 300;
+      const chargerWh = integrateWh('chargerP');
+      const solarWh = integrateWh('solarP');
+      const moduleWh = integrateWh('moduleP');
+      const outputWh = integrateWh('outputP');
+      const inputWh = chargerWh + solarWh;
+      const consumeWh = moduleWh + outputWh;
+      const netWh = inputWh - consumeWh;
+      const socRange = valueRange('soc');
+      const tempRange = valueRange('temp');
+      const voltageRange = valueRange('batteryV');
+      const historyText = historySpanText();
+      let kind = 'info';
+      let text = historyText + '。';
+
+      text += soc >= 0 ? ' 当前电量估算为 ' + soc.toFixed(0) + '%。' : ' 当前电量估算数据不足。';
+      if (voltageRange && voltageRange.max > 1) {
+        text += ' 记录到的电池侧电压约 ' + voltageRange.min.toFixed(2) + '-' + voltageRange.max.toFixed(2) + ' V。';
+      } else if (Number.isFinite(b.voltage_v) && b.voltage_v > 1) {
+        text += ' 最近一次可信电池电压约 ' + b.voltage_v.toFixed(2) + ' V。';
+      }
+
+      text += ' 输入累计约 ' + inputWh.toFixed(2) + ' Wh，消耗累计约 ' + consumeWh.toFixed(2) +
+        ' Wh，净变化约 ' + netWh.toFixed(2) + ' Wh。';
+
+      if (socRange && socRange.count >= 2) {
+        const socDelta = socRange.last - socRange.first;
+        text += ' SOC 从 ' + socRange.first.toFixed(0) + '% 到 ' + socRange.last.toFixed(0) +
+          '%，变化 ' + socDelta.toFixed(1) + '%。';
+        if (Math.abs(socDelta) >= 5 && Math.abs(netWh) >= 2) {
+          const estimatedCapacity = Math.abs(netWh) / (Math.abs(socDelta) / 100);
+          const soh = clamp(estimatedCapacity / capacityWh * 100, 0, 130);
+          text += ' 按本次实际记录粗估可用容量约 ' + estimatedCapacity.toFixed(1) +
+            ' Wh，约为标称容量的 ' + soh.toFixed(0) + '%。';
+          if (soh < 70) kind = 'warn';
+        } else {
+          text += ' 本次 SOC 变化和能量变化还太小，暂不做容量型健康度判断。';
+        }
+      } else {
+        text += ' 还没有足够 SOC 历史点，暂不做容量型健康度判断。';
+      }
+
+      if (tempRange) {
+        text += ' 最高内部温度 ' + tempRange.max.toFixed(1) + ' ℃。';
+        if (tempRange.max >= 50) {
+          kind = 'danger';
+          text += ' 温度已经偏高，应降低负载并检查散热。';
+        } else if (tempRange.max >= 45 && kind !== 'danger') {
+          kind = 'warn';
+          text += ' 温度接近散热干预区间，建议观察风扇和外壳温升。';
+        }
+      }
+      if (c.smart_output_cutoff) {
+        kind = 'warn';
+        text += ' 保护策略已介入，优先排查低电量、高温或负载过大。';
+      }
+
+      text += ' 这个分析基于当前设备记录，不足一次完整充放电循环时只作为趋势判断。';
+      return { kind: kind, text: text };
+    }
+
+    function updateBatteryReport(s) {
+      const result = analyzeBatteryHealth(s);
+      $('batteryReport').innerHTML = report(result.kind, '电池健康分析', result.text);
+    }
+
+    function updateReports(s) {
+      const chargerWh = integrateWh('chargerP');
+      const solarWh = integrateWh('solarP');
+      const moduleWh = integrateWh('moduleP');
+      const outputWh = integrateWh('outputP');
+      const inputWh = chargerWh + solarWh;
+      const consumeWh = moduleWh + outputWh;
+      const netWh = inputWh - consumeWh;
+      const duration = historySpanText();
+      const reportText =
+        duration + '；充电输入约 ' + chargerWh.toFixed(2) + ' Wh，光伏板供电约 ' + solarWh.toFixed(2) +
+        ' Wh，控制系统耗电约 ' + moduleWh.toFixed(2) + ' Wh，输出使用消耗约 ' + outputWh.toFixed(2) +
+        ' Wh，净能量变化约 ' + netWh.toFixed(2) + ' Wh。';
+      $('dailyReport').innerHTML = report('info', '每日报告', reportText);
+
+      const solarPeak = peak('solarP');
+      const outputPeak = peak('outputP');
+      let efficiencyText = '光伏板供电峰值约 ' + solarPeak.toFixed(2) + ' W，输出使用消耗峰值约 ' +
+        outputPeak.toFixed(2) + ' W。';
+      if (solarWh > 0.01) {
+        efficiencyText += ' 当前记录内，输出侧消耗与光伏供电的能量比约 ' + (outputWh / solarWh * 100).toFixed(0) + '%。';
+      } else {
+        efficiencyText += ' 光伏能量记录仍很少，暂不计算效率比例。';
+      }
+      efficiencyText += ' 该统计只基于已记录时长，不足一天时不会外推。';
+      $('generationReport').innerHTML = report('info', '发电数据与效率统计', efficiencyText);
+
+      const flags = s.alarm_flags || 0;
+      let analysis = '规则版分析：';
+      if (flags === 0) {
+        analysis += '当前没有严重告警，可以继续记录负载、发电和温度曲线。';
+      } else {
+        analysis += '当前存在告警，建议先看故障诊断，再决定是否降低负载或加强散热。';
+      }
+      analysis += ' 后续接入 AI 模型后，可把当天曲线、告警和充放电情况整理为自然语言分析。';
+      $('aiReport').innerHTML = report('info', '使用情况分析', analysis);
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/status', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const s = await res.json();
+        lastState = s;
+        pushHistory(s);
+        $('connBadge').className = 'badge ok';
+        $('connBadge').textContent = '在线';
+        $('statusText').textContent = '已连接设备，运行 ' + Math.floor((s.uptime_ms || 0) / 1000) + ' 秒';
+        updateSummary(s);
+        updatePower(s);
+        updateControls(s);
+        updateEnvironment(s);
+        updateDiagnosis(s);
+        updateBatteryReport(s);
+        updateReports(s);
+        updateCharts();
+        maybeRunFaultAi(s);
+      } catch (err) {
+        $('connBadge').className = 'badge danger';
+        $('connBadge').textContent = '离线';
+        $('statusText').textContent = '无法读取 /api/status：' + err.message;
+      }
+    }
+
+    function upload() {
+      const file = $('file').files[0];
+      if (!file) {
+        $('otaMsg').textContent = '请先选择 .bin 固件。';
+        return;
+      }
+      const xhr = new XMLHttpRequest();
+      $('uploadBtn').disabled = true;
+      $('otaMsg').textContent = '正在上传 ' + file.name;
+      xhr.upload.onprogress = function(e) {
+        if (e.lengthComputable) {
+          $('fill').style.width = Math.round(e.loaded * 100 / e.total) + '%';
+        }
+      };
+      xhr.onload = function() {
+        $('uploadBtn').disabled = false;
+        $('otaMsg').textContent = xhr.status >= 200 && xhr.status < 300 ?
+          '上传完成，设备将重启。' : '上传失败：HTTP ' + xhr.status;
+      };
+      xhr.onerror = function() {
+        $('uploadBtn').disabled = false;
+        $('otaMsg').textContent = '上传失败，请重新连接设备网页后再试。';
+      };
+      xhr.open('POST', '/ota');
+      xhr.send(file);
+    }
+
+    window.addEventListener('resize', function() {
+      if (lastState) updateCharts();
+    });
+
+    updateCharts();
+    refresh();
+    setInterval(refresh, POLL_MS);
+  </script>
+</body>
+</html>

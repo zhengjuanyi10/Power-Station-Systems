@@ -1,0 +1,26 @@
+# ESP-IDF build output
+build/
+
+# ESP-IDF generated backup/config artifacts
+sdkconfig.old
+
+# Component Manager downloads can be restored from idf_component.yml and dependencies.lock.
+managed_components/
+
+# Historical vendor copy; the current firmware does not use RainMaker.
+third_party/esp-rainmaker/
+
+# Python/editor caches
+__pycache__/
+.pytest_cache/
+.codex_tmp/
+.agents/
+.vscode/
+
+# Local temporary files
+*.tmp
+*.bak
+*.log
+*.docx
+.DS_Store
+Thumbs.db

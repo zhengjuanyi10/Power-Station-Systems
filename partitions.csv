@@ -1,0 +1,11 @@
+# 32MB flash partition table with factory + two OTA slots.
+# First flash after this change must be done over USB so the new partition
+# table is written. Later normal app updates can use the web OTA page.
+# Name,     Type, SubType, Offset,   Size,  Flags
+nvs,        data, nvs,     0x9000,   0x6000,
+otadata,    data, ota,     0xf000,   0x2000,
+phy_init,   data, phy,     0x11000,  0x1000,
+factory,    app,  factory, 0x20000,  4M,
+ota_0,      app,  ota_0,   ,         4M,
+ota_1,      app,  ota_1,   ,         4M,
+fctry,      data, nvs,     ,         0x6000,
